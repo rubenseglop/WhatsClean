@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -116,6 +117,12 @@ private fun WhatsCleanScreen() {
     var permissionGranted by remember { mutableStateOf(hasVideoPermission(context)) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var currentTab by remember { mutableStateOf(0) }
+    var updatePrompt by remember { mutableStateOf<WhatsCleanUpdate?>(null) }
+    var updateBusy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        updatePrompt = try { WhatsCleanUpdateManager.check(BuildConfig.VERSION_NAME) } catch (_: Exception) { null }
+    }
 
     val protectedVideos = videos.filter { analyses[it.id]?.protectedSignal == true }
     val reviewVideos = videos.filter {
@@ -571,6 +578,35 @@ private fun hasVideoPermission(context: android.content.Context): Boolean {
         Manifest.permission.READ_EXTERNAL_STORAGE
     }
     return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    updatePrompt?.let { available ->
+        AlertDialog(
+            onDismissRequest = { updatePrompt = null },
+            title = { Text("Nueva versión disponible") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("WhatsClean ${available.version} ya está disponible.")
+                    if (available.notes.isNotBlank()) Text(available.notes.take(700), style = MaterialTheme.typography.bodySmall)
+                    Text("La instalación siempre necesitará tu confirmación en Android.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !updateBusy, onClick = {
+                    scope.launch {
+                        updateBusy = true
+                        try {
+                            WhatsCleanUpdateManager.downloadAndInstall(context, available.apkUrl)
+                            updatePrompt = null
+                        } catch (error: Exception) {
+                            errorMessage = error.localizedMessage ?: "No se pudo iniciar la actualización."
+                            updatePrompt = null
+                        } finally { updateBusy = false }
+                    }
+                }) { Text(if (updateBusy) "Descargando…" else "Actualizar") }
+            },
+            dismissButton = { TextButton(onClick = { updatePrompt = null }) { Text("Más tarde") } }
+        )
+    }
+
 }
 
 private fun queryVideos(context: android.content.Context): List<VideoEntry> {
