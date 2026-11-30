@@ -45,7 +45,6 @@ namespace = "es.rubenseglop.whatsclean"
         release {
             signingConfig = signingConfigs.getByName("masterRelease")
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
