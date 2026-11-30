@@ -1,4 +1,4 @@
-name: Android APK
+name: Build and publish WhatsClean APK
 
 on:
   push:
@@ -6,7 +6,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: whatsclean-release
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -23,23 +27,36 @@ jobs:
         shell: bash
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "No se encontró sdkmanager en $ANDROID_HOME"
-            exit 1
-          fi
-          # sdkmanager closes stdin after accepting all licenses; yes may report
-          # a harmless Broken pipe, so do not fail the workflow on that SIGPIPE.
+          if [ -z "$SDKMANAGER" ]; then echo "No se encontró sdkmanager"; exit 1; fi
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build APK
+      - name: Read version
+        id: version
+        shell: bash
+        run: |
+          VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+      - name: Build APK with the existing stable signing key
         run: gradle :app:assembleDebug
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WhatsClean-1.2.0
+          name: WhatsClean-${{ steps.version.outputs.name }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          name: WhatsClean v${{ steps.version.outputs.name }}
+          files: app/build/outputs/apk/debug/app-debug.apk
+          generate_release_notes: true
+          overwrite_files: true
+          make_latest: true
