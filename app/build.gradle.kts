@@ -20,18 +20,7 @@ android {
     }
 namespace = "es.rubenseglop.whatsclean"
     compileSdk = 35
-
-    signingConfigs {
-        getByName("debug") {
-            // Keystore estable reutilizado desde conSaldoApp. No regenerar ni sustituir.
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-
-    defaultConfig {
+defaultConfig {
         applicationId = "es.rubenseglop.whatsclean"
         minSdk = 29
         targetSdk = 35
