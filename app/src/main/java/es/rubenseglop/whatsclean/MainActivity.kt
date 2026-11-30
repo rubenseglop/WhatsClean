@@ -400,6 +400,35 @@ private fun WhatsCleanScreen() {
             }
         }
     }
+    updatePrompt?.let { available ->
+        AlertDialog(
+            onDismissRequest = { updatePrompt = null },
+            title = { Text("Nueva versión disponible") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("WhatsClean ${available.version} ya está disponible.")
+                    if (available.notes.isNotBlank()) Text(available.notes.take(700), style = MaterialTheme.typography.bodySmall)
+                    Text("La instalación siempre necesitará tu confirmación en Android.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !updateBusy, onClick = {
+                    scope.launch {
+                        updateBusy = true
+                        try {
+                            WhatsCleanUpdateManager.downloadAndInstall(context, available.apkUrl)
+                            updatePrompt = null
+                        } catch (error: Exception) {
+                            errorMessage = error.localizedMessage ?: "No se pudo iniciar la actualización."
+                            updatePrompt = null
+                        } finally { updateBusy = false }
+                    }
+                }) { Text(if (updateBusy) "Descargando…" else "Actualizar") }
+            },
+            dismissButton = { TextButton(onClick = { updatePrompt = null }) { Text("Más tarde") } }
+        )
+    }
+
 }
 
 @androidx.compose.runtime.Composable
@@ -578,34 +607,6 @@ private fun hasVideoPermission(context: android.content.Context): Boolean {
         Manifest.permission.READ_EXTERNAL_STORAGE
     }
     return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-    updatePrompt?.let { available ->
-        AlertDialog(
-            onDismissRequest = { updatePrompt = null },
-            title = { Text("Nueva versión disponible") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("WhatsClean ${available.version} ya está disponible.")
-                    if (available.notes.isNotBlank()) Text(available.notes.take(700), style = MaterialTheme.typography.bodySmall)
-                    Text("La instalación siempre necesitará tu confirmación en Android.", style = MaterialTheme.typography.bodySmall)
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = !updateBusy, onClick = {
-                    scope.launch {
-                        updateBusy = true
-                        try {
-                            WhatsCleanUpdateManager.downloadAndInstall(context, available.apkUrl)
-                            updatePrompt = null
-                        } catch (error: Exception) {
-                            errorMessage = error.localizedMessage ?: "No se pudo iniciar la actualización."
-                            updatePrompt = null
-                        } finally { updateBusy = false }
-                    }
-                }) { Text(if (updateBusy) "Descargando…" else "Actualizar") }
-            },
-            dismissButton = { TextButton(onClick = { updatePrompt = null }) { Text("Más tarde") } }
-        )
-    }
 
 }
 
