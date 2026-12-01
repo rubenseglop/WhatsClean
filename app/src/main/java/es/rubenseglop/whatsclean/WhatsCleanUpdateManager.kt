@@ -54,7 +54,7 @@ object WhatsCleanUpdateManager {
         return 0
     }
 
-    suspend fun downloadAndInstall(context: Context, apkUrl: String) = withContext(Dispatchers.IO) {
+    suspend fun downloadAndInstall(context: Context, apkUrl: String), onProgress: (Long, Long) -> Unit = { _, _ -> }) = withContext(Dispatchers.IO) {
         if (!context.packageManager.canRequestPackageInstalls()) {
             withContext(Dispatchers.Main) {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -72,7 +72,21 @@ object WhatsCleanUpdateManager {
         }
         try {
             if (connection.responseCode !in 200..299) error("GitHub no ha permitido descargar el APK.")
-            connection.inputStream.use { input -> apk.outputStream().use { output -> input.copyTo(output) } }
+            connection.inputStream.use { input ->
+                apk.outputStream().use { output ->
+                    val total = connection.contentLengthLong
+                    var downloaded = 0L
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                        downloaded += count
+                        onProgress(downloaded, total)
+                    }
+                    output.flush()
+                }
+            }
         } finally { connection.disconnect() }
         if (apk.length() < 100_000) { apk.delete(); error("El APK descargado está incompleto.") }
         withContext(Dispatchers.Main) {
