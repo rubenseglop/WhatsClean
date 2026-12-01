@@ -54,7 +54,7 @@ object WhatsCleanUpdateManager {
         return 0
     }
 
-    suspend fun downloadAndInstall(context: Context, apkUrl: String), onProgress: (Long, Long) -> Unit = { _, _ -> }) = withContext(Dispatchers.IO) {
+    suspend fun downloadAndInstall(context: Context, apkUrl: String, onProgress: (Long, Long) -> Unit = { _, _ -> }) = withContext(Dispatchers.IO) {
         if (!context.packageManager.canRequestPackageInstalls()) {
             withContext(Dispatchers.Main) {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
