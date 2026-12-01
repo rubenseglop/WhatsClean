@@ -76,13 +76,17 @@ object WhatsCleanUpdateManager {
                 apk.outputStream().use { output ->
                     val total = connection.contentLengthLong
                     var downloaded = 0L
+                    var lastReported = 0L
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break
                         output.write(buffer, 0, count)
                         downloaded += count
-                        onProgress(downloaded, total)
+                        if (downloaded - lastReported >= 256 * 1024L || (total > 0 && downloaded >= total)) {
+                            onProgress(downloaded, total)
+                            lastReported = downloaded
+                        }
                     }
                     output.flush()
                 }
