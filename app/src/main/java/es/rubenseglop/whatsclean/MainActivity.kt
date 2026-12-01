@@ -119,6 +119,9 @@ private fun WhatsCleanScreen() {
     var currentTab by remember { mutableStateOf(0) }
     var updatePrompt by remember { mutableStateOf<WhatsCleanUpdate?>(null) }
     var updateBusy by remember { mutableStateOf(false) }
+    var updateProgress by remember { mutableFloatStateOf(0f) }
+    var updateDownloaded by remember { mutableLongStateOf(0L) }
+    var updateTotal by remember { mutableLongStateOf(-1L) }
 
     LaunchedEffect(Unit) {
         updatePrompt = try { WhatsCleanUpdateManager.check(BuildConfig.VERSION_NAME) } catch (_: Exception) { null }
@@ -407,6 +410,15 @@ private fun WhatsCleanScreen() {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("WhatsClean ${available.version} ya está disponible.")
+                    if (updateBusy) {
+                        if (updateTotal > 0) {
+                            LinearProgressIndicator(progress = updateProgress / 100f, modifier = Modifier.fillMaxWidth())
+                            Text("${updateProgress.toInt()} % · ${"%.1f".format(updateDownloaded / 1048576f)} / ${"%.1f".format(updateTotal / 1048576f)} MB", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            Text("Descargando APK…", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     if (available.notes.isNotBlank()) Text(available.notes.take(700), style = MaterialTheme.typography.bodySmall)
                     Text("La instalación siempre necesitará tu confirmación en Android.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -416,7 +428,11 @@ private fun WhatsCleanScreen() {
                     scope.launch {
                         updateBusy = true
                         try {
-                            WhatsCleanUpdateManager.downloadAndInstall(context, available.apkUrl)
+                            WhatsCleanUpdateManager.downloadAndInstall(context, available.apkUrl) { downloaded, total ->
+                                updateDownloaded = downloaded
+                                updateTotal = total
+                                if (total > 0) updateProgress = downloaded.toFloat() / total * 100f
+                            }
                             updatePrompt = null
                         } catch (error: Exception) {
                             errorMessage = error.localizedMessage ?: "No se pudo iniciar la actualización."
