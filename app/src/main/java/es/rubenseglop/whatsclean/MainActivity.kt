@@ -42,6 +42,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -119,9 +120,9 @@ private fun WhatsCleanScreen() {
     var currentTab by remember { mutableStateOf(0) }
     var updatePrompt by remember { mutableStateOf<WhatsCleanUpdate?>(null) }
     var updateBusy by remember { mutableStateOf(false) }
-    var updateProgress by remember { mutableFloatStateOf(0f) }
-    var updateDownloaded by remember { mutableLongStateOf(0L) }
-    var updateTotal by remember { mutableLongStateOf(-1L) }
+    var updateProgress by remember { mutableStateOf(0f) }
+    var updateDownloaded by remember { mutableStateOf(0L) }
+    var updateTotal by remember { mutableStateOf(-1L) }
 
     LaunchedEffect(Unit) {
         updatePrompt = try { WhatsCleanUpdateManager.check(BuildConfig.VERSION_NAME) } catch (_: Exception) { null }
