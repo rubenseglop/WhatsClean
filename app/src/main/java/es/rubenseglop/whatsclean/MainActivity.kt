@@ -429,9 +429,11 @@ private fun WhatsCleanScreen() {
                         updateBusy = true
                         try {
                             WhatsCleanUpdateManager.downloadAndInstall(context, available.apkUrl) { downloaded, total ->
-                                updateDownloaded = downloaded
-                                updateTotal = total
-                                if (total > 0) updateProgress = downloaded.toFloat() / total * 100f
+                                scope.launch {
+                                    updateDownloaded = downloaded
+                                    updateTotal = total
+                                    if (total > 0) updateProgress = downloaded.toFloat() / total * 100f
+                                }
                             }
                             updatePrompt = null
                         } catch (error: Exception) {
