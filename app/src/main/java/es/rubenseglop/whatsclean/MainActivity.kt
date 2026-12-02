@@ -280,6 +280,26 @@ private fun WhatsCleanScreen() {
                                 SummaryCard("Personales", protectedVideos.size.toString(), Modifier.weight(1f))
                                 SummaryCard("Por revisar", reviewVideos.size.toString(), Modifier.weight(1f))
                             }
+                            if (hasScanned && videos.isNotEmpty()) {
+                                Card(Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("Los vídeos que más espacio ocupan", fontWeight = FontWeight.SemiBold)
+                                        Text("Ordenados por tamaño · no se elimina nada automáticamente.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        videos.sortedByDescending { it.size }.take(5).forEachIndexed { index, video ->
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text("${index + 1}.", color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.width(24.dp), fontWeight = FontWeight.Bold)
+                                                Text(video.name, modifier = Modifier.weight(1f),
+                                                    maxLines = 1, style = MaterialTheme.typography.bodySmall)
+                                                Text(formatBytes(video.size), style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             if (isScanning) {
                                 CircularProgressIndicator()
                                 Text("Leyendo vídeos del dispositivo…")
