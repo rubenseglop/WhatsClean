@@ -30,6 +30,8 @@ defaultConfig {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
         }
         release {
             signingConfig = signingConfigs.getByName("masterRelease")
