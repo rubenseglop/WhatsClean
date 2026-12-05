@@ -214,6 +214,7 @@ private fun WhatsCleanScreen() {
                             onClick = { if (permissionGranted) scan() },
                             enabled = permissionGranted && !isScanning && !isAnalyzing
                         ) { Icon(Icons.Default.Refresh, contentDescription = "Actualizar biblioteca") }
+                        AppSharingButton("WhatsClean")
                     }
                 )
             },
