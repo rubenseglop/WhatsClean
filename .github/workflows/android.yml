@@ -90,6 +90,7 @@ jobs:
           test -s app/build/outputs/apk/release/app-release.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk WhatsClean-latest.apk
 
       - name: Upload signed APK artifact
         continue-on-error: true
@@ -108,7 +109,9 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: WhatsClean v${{ steps.version.outputs.name }}
-          files: app/build/outputs/apk/release/app-release.apk
+          files: |
+            app/build/outputs/apk/release/app-release.apk
+            WhatsClean-latest.apk
           generate_release_notes: true
           overwrite_files: true
           fail_on_unmatched_files: true
