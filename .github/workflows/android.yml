@@ -100,7 +100,7 @@ jobs:
           name: WhatsClean-${{ steps.version.outputs.name }}-signed
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 3
 
       - name: Publish signed GitHub Release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
